@@ -778,7 +778,7 @@ export class BaileysAdapter implements IWhatsAppAdapter, OnModuleInit {
       if (declared && declared > CAP) return null; // skip large files
 
       const buffer = (await downloadMediaMessage(
-        msg,
+        msg as Parameters<typeof downloadMediaMessage>[0],
         'buffer',
         {},
         { logger: console as never, reuploadRequest: sock.updateMediaMessage },
