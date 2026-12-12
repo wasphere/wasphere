@@ -25,7 +25,66 @@ interface FormState {
   random_delay_max_ms: number
   auto_read_on_receive: boolean
   receive_enabled: boolean
+  ignore_chat_types: string[]
+  ignore_message_types: string[]
   max_messages_per_minute: number
+}
+
+const CHAT_TYPE_OPTIONS = [
+  { value: "group", label: "Groups" },
+  { value: "status", label: "Status updates" },
+  { value: "channel", label: "Channels" },
+  { value: "broadcast", label: "Broadcast lists" },
+]
+
+const MESSAGE_TYPE_OPTIONS = [
+  { value: "image", label: "Images" },
+  { value: "video", label: "Videos" },
+  { value: "audio", label: "Audio and voice notes" },
+  { value: "document", label: "Documents" },
+  { value: "sticker", label: "Stickers" },
+  { value: "reaction", label: "Reactions" },
+]
+
+function IgnoreGroup({
+  title,
+  options,
+  selected,
+  onChange,
+}: {
+  title: string
+  options: { value: string; label: string }[]
+  selected: string[]
+  onChange: (next: string[]) => void
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs font-medium">{title}</p>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        {options.map((option) => (
+          <label key={option.value} className="flex items-center gap-2 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-primary"
+              checked={selected.includes(option.value)}
+              onChange={(e) =>
+                onChange(
+                  e.target.checked
+                    ? [...selected, option.value]
+                    : selected.filter((v) => v !== option.value)
+                )
+              }
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function sameList(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((v) => b.includes(v))
 }
 
 function msToSeconds(ms: number): string {
@@ -38,6 +97,8 @@ function configToForm(config: SessionConfig): FormState {
     random_delay_max_ms: config.random_delay_max_ms,
     auto_read_on_receive: config.auto_read_on_receive,
     receive_enabled: config.receive_enabled,
+    ignore_chat_types: config.ignore_chat_types ?? [],
+    ignore_message_types: config.ignore_message_types ?? [],
     max_messages_per_minute: config.max_messages_per_minute ?? 0,
   }
 }
@@ -48,6 +109,8 @@ function formEqual(a: FormState, b: FormState): boolean {
     a.random_delay_max_ms === b.random_delay_max_ms &&
     a.auto_read_on_receive === b.auto_read_on_receive &&
     a.receive_enabled === b.receive_enabled &&
+    sameList(a.ignore_chat_types, b.ignore_chat_types) &&
+    sameList(a.ignore_message_types, b.ignore_message_types) &&
     a.max_messages_per_minute === b.max_messages_per_minute
   )
 }
@@ -376,6 +439,29 @@ export function AntiBanControls({ sessions }: AntiBanControlsProps) {
                   disabled.
                 </div>
               )}
+            </div>
+
+            {/* Field 4 — Incoming filter */}
+            <div className="flex flex-col gap-3">
+              <div>
+                <Label>Ignore Incoming</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Ticked items are not sent to your webhooks. Personal text
+                  messages and poll votes are still delivered.
+                </p>
+              </div>
+              <IgnoreGroup
+                title="Chats"
+                options={CHAT_TYPE_OPTIONS}
+                selected={form.ignore_chat_types}
+                onChange={(v) => setField("ignore_chat_types", v)}
+              />
+              <IgnoreGroup
+                title="Message types"
+                options={MESSAGE_TYPE_OPTIONS}
+                selected={form.ignore_message_types}
+                onChange={(v) => setField("ignore_message_types", v)}
+              />
             </div>
 
             {/* Save button */}
