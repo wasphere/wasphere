@@ -17,7 +17,9 @@ import makeWASocket, {
   getKeyAuthor,
   jidNormalizedUser,
   downloadMediaMessage,
+  normalizeMessageContent,
 } from '@whiskeysockets/baileys';
+import { isIgnoredIncoming } from './incoming-filter';
 import { Boom } from '@hapi/boom';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -586,6 +588,10 @@ export class BaileysAdapter implements IWhatsAppAdapter, OnModuleInit {
       const config = this.sessionConfigs.get(sessionId) ?? SESSION_CONFIG_DEFAULTS;
 
       if (!config.receive_enabled) continue; // early exit — webhook not fired
+
+      // Per-session filter. Runs before auto-read so ignored chats stay unread.
+      const innerType = getContentType(normalizeMessageContent(msg.message) || {});
+      if (isIgnoredIncoming(config, msg.key.remoteJid, innerType)) continue;
 
       if (config.auto_read_on_receive) {
         const sock = this.sessions.get(sessionId);

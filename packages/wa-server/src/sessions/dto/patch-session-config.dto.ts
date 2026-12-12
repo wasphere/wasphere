@@ -1,4 +1,5 @@
-import { IsOptional, IsInt, Min, Max, IsBoolean } from 'class-validator';
+import { IsOptional, IsInt, Min, Max, IsBoolean, IsArray, IsIn, ArrayUnique } from 'class-validator';
+import { IGNORABLE_CHAT_TYPES, IGNORABLE_MESSAGE_TYPES } from '../../whatsapp/incoming-filter';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class PatchSessionConfigDto {
@@ -37,6 +38,30 @@ export class PatchSessionConfigDto {
   @IsOptional()
   @IsBoolean()
   receive_enabled?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Incoming chat types that are not forwarded to your webhook.',
+    enum: IGNORABLE_CHAT_TYPES,
+    isArray: true,
+    example: ['group', 'status'],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(IGNORABLE_CHAT_TYPES, { each: true })
+  ignore_chat_types?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Incoming message types that are not forwarded to your webhook.',
+    enum: IGNORABLE_MESSAGE_TYPES,
+    isArray: true,
+    example: ['sticker', 'reaction'],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(IGNORABLE_MESSAGE_TYPES, { each: true })
+  ignore_message_types?: string[];
 
   @ApiPropertyOptional({
     description: 'Maximum outgoing messages per rolling 60 seconds (0 = unlimited). The server paces sends so this rate is never exceeded.',
